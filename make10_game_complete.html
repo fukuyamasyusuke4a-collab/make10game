@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>メイク10ゲーム</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; font-family: 'Segoe UI', 'Helvetica Neue', sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+function Make10Game() {
+  const [gameState, setGameState] = useState('menu');
+  const [level, setLevel] = useState('normal');
+  const [selectedProblems, setSelectedProblems] = useState([]);
+  const [currentProblem, setCurrentProblem] = useState(null);
+  const [problemIndex, setProblemIndex] = useState(0);
+  const [startTime, setStartTime] = useState(null);
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [selectedElements, setSelectedElements] = useState([]);
+  const [usedNums, setUsedNums] = useState(new Set());
+  const [message, setMessage] = useState('');
+  const [solvedProblems, setSolvedProblems] = useState([]);
+  const [rankings, setRankings] = useState({ normal: [], hard: [] });
+  const [playerName, setPlayerName] = useState('');
+  const [showNameInput, setShowNameInput] = useState(false);
+  const [selectedLevelForName, setSelectedLevelForName] = useState('');
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [bgmEnabled, setBgmEnabled] = useState(true);
+
+  const problemSets = {
+    normal: [
+      { nums: [0,0,1,9] }, { nums: [0,0,2,5] }, { nums: [0,0,2,8] }, { nums: [0,0,3,7] }, { nums: [0,0,4,6] }, { nums: [0,0,5,5] }, { nums: [0,1,1,5] }, { nums: [0,1,1,8] }, { nums: [0,1,1,9] }, { nums: [0,1,2,4] },
+      { nums: [0,1,2,5] }, { nums: [0,1,2,6] }, { nums: [0,1,2,7] }, { nums: [0,1,2,8] }, { nums: [0,1,2,9] }, { nums: [0,1,3,3] }, { nums: [0,1,3,5] }, { nums: [0,1,3,6] }, { nums: [0,1,3,7] }, { nums: [0,1,3,8] },
+      { nums: [0,1,3,9] }, { nums: [0,1,4,5] }, { nums: [0,1,4,6] }, { nums: [0,1,4,7] }, { nums: [0,1,4,9] }, { nums: [0,1,5,5] }, { nums: [0,1,5,6] }, { nums: [0,1,5,9] }, { nums: [0,1,6,9] }, { nums: [0,1,7,9] },
+      { nums: [0,1,8,9] }, { nums: [0,1,9,9] }, { nums: [0,2,2,3] }, { nums: [0,2,2,4] }, { nums: [0,2,2,5] }, { nums: [0,2,2,6] }, { nums: [0,2,2,7] }, { nums: [0,2,2,8] }, { nums: [0,2,2,9] }, { nums: [0,2,3,4] },
+      { nums: [0,2,3,5] }, { nums: [0,2,3,7] }, { nums: [0,2,3,8] }, { nums: [0,2,3,9] }, { nums: [0,2,4,4] }, { nums: [0,2,4,5] }, { nums: [0,2,4,6] }, { nums: [0,2,4,7] }, { nums: [0,2,4,8] }, { nums: [0,2,4,9] },
+      { nums: [0,2,5,5] }, { nums: [0,2,5,6] }, { nums: [0,2,5,7] }, { nums: [0,2,5,8] }, { nums: [0,2,5,9] }, { nums: [0,2,6,6] }, { nums: [0,2,6,7] }, { nums: [0,2,6,8] }, { nums: [0,2,7,8] }, { nums: [0,2,8,8] },
+      { nums: [0,2,8,9] }, { nums: [0,3,3,4] }, { nums: [0,3,3,7] }, { nums: [0,3,3,9] }, { nums: [0,3,4,6] }, { nums: [0,3,4,7] }, { nums: [0,3,4,9] }, { nums: [0,3,5,5] }, { nums: [0,3,5,6] }, { nums: [0,3,5,7] },
+      { nums: [0,3,5,8] }, { nums: [0,3,6,7] }, { nums: [0,3,6,8] }, { nums: [0,3,7,7] }, { nums: [0,3,7,8] }, { nums: [0,3,7,9] }, { nums: [0,4,4,6] }, { nums: [0,4,4,9] }, { nums: [0,4,5,5] }, { nums: [0,4,5,6] },
+      { nums: [0,4,5,8] }, { nums: [0,4,5,9] }, { nums: [0,4,6,6] }, { nums: [0,4,6,7] }, { nums: [0,4,6,8] }, { nums: [0,4,6,9] }, { nums: [0,4,7,7] }, { nums: [0,4,8,8] }, { nums: [0,5,5,5] }, { nums: [0,5,5,6] },
+      { nums: [0,5,5,7] }, { nums: [0,5,5,8] }, { nums: [0,5,5,9] }, { nums: [0,5,6,8] }, { nums: [0,5,6,9] }, { nums: [0,5,7,8] }, { nums: [0,5,7,9] }, { nums: [0,6,6,9] }, { nums: [0,6,7,9] }, { nums: [0,6,8,8] },
+      { nums: [0,7,7,9] }, { nums: [0,7,8,9] }, { nums: [0,8,8,9] }, { nums: [0,8,9,9] }, { nums: [0,9,9,9] }, { nums: [1,1,1,5] }, { nums: [1,1,1,8] }, { nums: [1,1,1,9] }, { nums: [1,1,2,3] }, { nums: [1,1,2,4] },
+      { nums: [1,1,2,5] }, { nums: [1,1,2,6] }, { nums: [1,1,2,7] }, { nums: [1,1,2,8] }, { nums: [1,1,2,9] }, { nums: [1,1,3,3] }, { nums: [1,1,3,4] }, { nums: [1,1,3,5] }, { nums: [1,1,3,6] }, { nums: [1,1,3,7] },
+      { nums: [1,1,3,8] }, { nums: [1,1,3,9] }, { nums: [1,1,4,4] }, { nums: [1,1,4,5] }, { nums: [1,1,4,6] }, { nums: [1,1,4,7] }, { nums: [1,1,4,8] }, { nums: [1,1,5,5] }, { nums: [1,1,5,6] }, { nums: [1,1,5,7] },
+      { nums: [1,1,6,6] }, { nums: [1,2,2,3] }, { nums: [1,2,2,4] }, { nums: [1,2,2,5] }, { nums: [1,2,2,6] }, { nums: [1,2,2,7] }, { nums: [1,2,2,8] }, { nums: [1,2,2,9] }, { nums: [1,2,3,3] }, { nums: [1,2,3,4] },
+      { nums: [1,2,3,5] }, { nums: [1,2,3,6] }, { nums: [1,2,3,7] }, { nums: [1,2,3,8] }, { nums: [1,2,3,9] }, { nums: [1,2,4,4] }, { nums: [1,2,4,5] }, { nums: [1,2,4,6] }, { nums: [1,2,4,7] }, { nums: [1,2,4,8] },
+      { nums: [1,2,4,9] }, { nums: [1,2,5,5] }, { nums: [1,2,5,6] }, { nums: [1,2,5,7] }, { nums: [1,2,5,8] }, { nums: [1,2,5,9] }, { nums: [1,2,6,6] }, { nums: [1,2,6,7] }, { nums: [1,2,6,8] }, { nums: [1,2,7,8] },
+      { nums: [1,2,7,9] }, { nums: [1,2,8,9] }, { nums: [1,2,9,9] }, { nums: [1,3,3,3] }, { nums: [1,3,3,4] }, { nums: [1,3,3,5] }, { nums: [1,3,3,8] }, { nums: [1,3,3,9] }, { nums: [1,3,4,4] }, { nums: [1,3,4,5] },
+      { nums: [1,3,4,6] }, { nums: [1,3,4,8] }, { nums: [1,3,4,9] }, { nums: [1,3,5,5] }, { nums: [1,3,5,6] }, { nums: [1,3,5,7] }, { nums: [1,3,5,8] }, { nums: [1,3,5,9] }, { nums: [1,3,6,6] }, { nums: [1,3,6,7] },
+      { nums: [1,3,6,8] }, { nums: [1,3,6,9] }, { nums: [1,3,7,7] }, { nums: [1,3,7,8] }, { nums: [1,3,7,9] }, { nums: [1,3,8,9] }, { nums: [1,4,4,5] }, { nums: [1,4,4,6] }, { nums: [1,4,4,7] }, { nums: [1,4,4,8] },
+      { nums: [1,4,4,9] }, { nums: [1,4,5,5] }, { nums: [1,4,5,6] }, { nums: [1,4,5,7] }, { nums: [1,4,5,8] }, { nums: [1,4,5,9] }, { nums: [1,4,6,6] }, { nums: [1,4,6,7] }, { nums: [1,4,6,8] }, { nums: [1,4,6,9] },
+      { nums: [1,4,7,7] }, { nums: [1,4,7,8] }, { nums: [1,4,7,9] }, { nums: [1,4,8,8] }, { nums: [1,4,8,9] }, { nums: [1,5,5,6] }, { nums: [1,5,5,7] }, { nums: [1,5,5,8] }, { nums: [1,5,5,9] }, { nums: [1,5,6,7] },
+      { nums: [1,5,6,8] }, { nums: [1,5,6,9] }, { nums: [1,5,7,7] }, { nums: [1,5,7,8] }, { nums: [1,5,7,9] }, { nums: [1,5,8,8] }, { nums: [1,5,8,9] }, { nums: [1,6,6,8] }, { nums: [1,6,6,9] }, { nums: [1,6,7,8] },
+      { nums: [1,6,7,9] }, { nums: [1,6,8,8] }, { nums: [1,6,8,9] }, { nums: [1,7,7,8] }, { nums: [1,7,7,9] }, { nums: [1,7,8,8] }, { nums: [1,7,8,9] }, { nums: [1,7,9,9] }, { nums: [1,8,8,8] }, { nums: [1,8,8,9] },
+      { nums: [1,8,9,9] }, { nums: [1,9,9,9] }, { nums: [2,2,2,3] }, { nums: [2,2,2,4] }, { nums: [2,2,2,5] }, { nums: [2,2,2,6] }, { nums: [2,2,2,7] }, { nums: [2,2,2,8] }, { nums: [2,2,2,9] }, { nums: [2,2,3,3] },
+      { nums: [2,2,3,4] }, { nums: [2,2,3,5] }, { nums: [2,2,3,6] }, { nums: [2,2,3,7] }, { nums: [2,2,3,8] }, { nums: [2,2,3,9] }, { nums: [2,2,4,4] }, { nums: [2,2,4,5] }, { nums: [2,2,4,6] }, { nums: [2,2,4,7] },
+      { nums: [2,2,4,8] }, { nums: [2,2,4,9] }, { nums: [2,2,5,5] }, { nums: [2,2,5,6] }, { nums: [2,2,5,8] }, { nums: [2,2,5,9] }, { nums: [2,2,6,7] }, { nums: [2,2,6,8] }, { nums: [2,2,6,9] }, { nums: [2,2,7,7] },
+      { nums: [2,2,7,8] }, { nums: [2,2,8,8] }, { nums: [2,3,3,3] }, { nums: [2,3,3,4] }, { nums: [2,3,3,5] }, { nums: [2,3,3,6] }, { nums: [2,3,3,7] }, { nums: [2,3,3,8] }, { nums: [2,3,3,9] }, { nums: [2,3,4,4] },
+      { nums: [2,3,4,5] }, { nums: [2,3,4,6] }, { nums: [2,3,4,7] }, { nums: [2,3,4,8] }, { nums: [2,3,4,9] }, { nums: [2,3,5,5] }, { nums: [2,3,5,6] }, { nums: [2,3,5,7] }, { nums: [2,3,5,8] }, { nums: [2,3,5,9] },
+      { nums: [2,3,6,6] }, { nums: [2,3,6,7] }, { nums: [2,3,6,8] }, { nums: [2,3,6,9] }, { nums: [2,3,7,7] }, { nums: [2,3,7,8] }, { nums: [2,3,7,9] }, { nums: [2,3,8,8] }, { nums: [2,3,8,9] }, { nums: [2,3,9,9] },
+      { nums: [2,4,4,4] }, { nums: [2,4,4,5] }, { nums: [2,4,4,6] }, { nums: [2,4,4,7] }, { nums: [2,4,4,8] }, { nums: [2,4,4,9] }, { nums: [2,4,5,5] }, { nums: [2,4,5,6] }, { nums: [2,4,5,7] }, { nums: [2,4,5,8] },
+      { nums: [2,4,5,9] }, { nums: [2,4,6,6] }, { nums: [2,4,6,7] }, { nums: [2,4,6,8] }, { nums: [2,4,6,9] }, { nums: [2,4,7,8] }, { nums: [2,4,7,9] }, { nums: [2,4,8,8] }, { nums: [2,4,8,9] }, { nums: [2,4,9,9] },
+      { nums: [2,5,5,5] }, { nums: [2,5,5,6] }, { nums: [2,5,5,7] }, { nums: [2,5,5,8] }, { nums: [2,5,5,9] }, { nums: [2,5,6,6] }, { nums: [2,5,6,7] }, { nums: [2,5,6,8] }, { nums: [2,5,6,9] }, { nums: [2,5,7,7] },
+      { nums: [2,5,7,8] }, { nums: [2,5,7,9] }, { nums: [2,5,8,8] }, { nums: [2,5,8,9] }, { nums: [2,5,9,9] }, { nums: [2,6,6,7] }, { nums: [2,6,6,8] }, { nums: [2,6,6,9] }, { nums: [2,6,7,7] }, { nums: [2,6,7,8] },
+      { nums: [2,6,7,9] }, { nums: [2,6,8,8] }, { nums: [2,6,8,9] }, { nums: [2,6,9,9] }, { nums: [2,7,7,7] }, { nums: [2,7,7,8] }, { nums: [2,7,7,9] }, { nums: [2,7,8,8] }, { nums: [2,7,8,9] }, { nums: [2,7,9,9] },
+      { nums: [2,8,8,8] }, { nums: [2,8,8,9] }, { nums: [2,8,9,9] }, { nums: [2,9,9,9] }, { nums: [3,3,3,4] }, { nums: [3,3,3,5] }, { nums: [3,3,3,6] }, { nums: [3,3,3,7] }, { nums: [3,3,3,8] }, { nums: [3,3,4,4] },
+      { nums: [3,3,4,5] }, { nums: [3,3,4,6] }, { nums: [3,3,4,7] }, { nums: [3,3,4,8] }, { nums: [3,3,4,9] }, { nums: [3,3,5,5] }, { nums: [3,3,5,6] }, { nums: [3,3,5,8] }, { nums: [3,3,5,9] }, { nums: [3,3,6,7] },
+      { nums: [3,3,6,8] }, { nums: [3,3,6,9] }, { nums: [3,3,7,8] }, { nums: [3,3,7,9] }, { nums: [3,3,8,8] }, { nums: [3,3,8,9] }, { nums: [3,3,9,9] }, { nums: [3,4,4,5] }, { nums: [3,4,4,6] }, { nums: [3,4,4,7] },
+      { nums: [3,4,4,8] }, { nums: [3,4,4,9] }, { nums: [3,4,5,5] }, { nums: [3,4,5,6] }, { nums: [3,4,5,7] }, { nums: [3,4,5,8] }, { nums: [3,4,5,9] }, { nums: [3,4,6,7] }, { nums: [3,4,6,8] }, { nums: [3,4,6,9] },
+      { nums: [3,4,7,9] }, { nums: [3,4,8,8] }, { nums: [3,4,8,9] }, { nums: [3,4,9,9] }, { nums: [3,5,5,6] }, { nums: [3,5,5,7] }, { nums: [3,5,5,8] }, { nums: [3,5,5,9] }, { nums: [3,5,6,6] }, { nums: [3,5,6,7] },
+      { nums: [3,5,6,8] }, { nums: [3,5,6,9] }, { nums: [3,5,7,8] }, { nums: [3,5,7,9] }, { nums: [3,5,8,9] }, { nums: [3,5,9,9] }, { nums: [3,6,6,6] }, { nums: [3,6,6,7] }, { nums: [3,6,6,8] }, { nums: [3,6,7,7] },
+      { nums: [3,6,7,8] }, { nums: [3,6,7,9] }, { nums: [3,6,8,8] }, { nums: [3,6,8,9] }, { nums: [3,6,9,9] }, { nums: [3,7,7,7] }, { nums: [3,7,7,8] }, { nums: [3,7,8,8] }, { nums: [3,7,8,9] }, { nums: [3,7,9,9] },
+      { nums: [3,8,8,8] }, { nums: [3,8,8,9] }, { nums: [3,8,9,9] }, { nums: [4,4,4,5] }, { nums: [4,4,4,6] }, { nums: [4,4,4,7] }, { nums: [4,4,4,8] }, { nums: [4,4,5,5] }, { nums: [4,4,5,6] }, { nums: [4,4,5,7] },
+      { nums: [4,4,5,8] }, { nums: [4,4,6,8] }, { nums: [4,4,6,9] }, { nums: [4,4,7,8] }, { nums: [4,4,7,9] }, { nums: [4,4,8,8] }, { nums: [4,4,8,9] }, { nums: [4,4,9,9] }, { nums: [4,5,5,5] }, { nums: [4,5,5,6] },
+      { nums: [4,5,5,7] }, { nums: [4,5,6,6] }, { nums: [4,5,6,7] }, { nums: [4,5,6,8] }, { nums: [4,5,6,9] }, { nums: [4,5,7,7] }, { nums: [4,5,7,8] }, { nums: [4,5,7,9] }, { nums: [4,5,8,8] }, { nums: [4,5,8,9] },
+      { nums: [4,5,9,9] }, { nums: [4,6,6,6] }, { nums: [4,6,6,7] }, { nums: [4,6,6,8] }, { nums: [4,6,6,9] }, { nums: [4,6,7,7] }, { nums: [4,6,7,8] }, { nums: [4,6,8,8] }, { nums: [4,6,8,9] }, { nums: [4,6,9,9] },
+      { nums: [4,7,7,7] }, { nums: [4,7,7,8] }, { nums: [4,7,7,9] }, { nums: [4,7,8,8] }, { nums: [4,7,8,9] }, { nums: [4,7,9,9] }, { nums: [4,8,8,9] }, { nums: [5,5,5,5] }, { nums: [5,5,5,6] }, { nums: [5,5,5,8] },
+      { nums: [5,5,6,6] }, { nums: [5,5,6,7] }, { nums: [5,5,6,8] }, { nums: [5,5,6,9] }, { nums: [5,5,7,7] }, { nums: [5,5,7,8] }, { nums: [5,5,7,9] }, { nums: [5,5,8,8] }, { nums: [5,5,8,9] }, { nums: [5,5,9,9] },
+      { nums: [5,6,6,6] }, { nums: [5,6,6,7] }, { nums: [5,6,6,9] }, { nums: [5,6,7,7] }, { nums: [5,6,7,8] }, { nums: [5,6,8,8] }, { nums: [5,6,8,9] }, { nums: [5,6,9,9] }, { nums: [5,7,7,7] }, { nums: [5,7,7,9] },
+      { nums: [5,7,8,9] }, { nums: [5,8,8,8] }, { nums: [5,9,9,9] }, { nums: [6,6,6,8] }, { nums: [6,6,6,9] }, { nums: [6,6,7,9] }, { nums: [6,6,9,9] }, { nums: [6,7,8,9] },
+    ],
+    hard: [
+      { nums: [1, 1, 4, 9] }, { nums: [1, 1, 5, 8] }, { nums: [1, 1, 6, 7] }, { nums: [1, 1, 6, 8] }, { nums: [1, 1, 8, 9] },
+      { nums: [1, 1, 9, 9] }, { nums: [1, 2, 2, 2] }, { nums: [1, 2, 6, 9] }, { nums: [1, 2, 7, 7] }, { nums: [1, 2, 8, 8] },
+      { nums: [1, 3, 3, 7] }, { nums: [1, 3, 8, 8] }, { nums: [1, 5, 5, 5] }, { nums: [1, 5, 6, 6] }, { nums: [1, 5, 9, 9] },
+      { nums: [2, 2, 2, 2] }, { nums: [2, 2, 6, 6] }, { nums: [2, 2, 7, 9] }, { nums: [2, 2, 8, 9] }, { nums: [2, 2, 9, 9] },
+      { nums: [2, 4, 7, 7] }, { nums: [2, 6, 6, 6] }, { nums: [3, 3, 3, 3] }, { nums: [3, 3, 3, 9] }, { nums: [3, 3, 5, 7] },
+      { nums: [3, 3, 6, 6] }, { nums: [3, 3, 7, 7] }, { nums: [3, 4, 6, 6] }, { nums: [3, 4, 7, 7] }, { nums: [3, 4, 7, 8] },
+      { nums: [3, 5, 5, 5] }, { nums: [3, 5, 5, 7] }, { nums: [3, 5, 7, 7] }, { nums: [3, 5, 8, 8] }, { nums: [4, 4, 4, 9] },
+      { nums: [4, 4, 6, 6] }, { nums: [4, 4, 6, 7] }, { nums: [4, 5, 5, 9] }, { nums: [4, 6, 7, 9] }, { nums: [4, 8, 8, 8] },
+      { nums: [5, 5, 5, 7] }, { nums: [5, 5, 5, 9] }, { nums: [5, 6, 7, 9] }, { nums: [5, 7, 7, 8] }, { nums: [6, 6, 7, 8] },
+      { nums: [6, 7, 8, 8] }, { nums: [7, 7, 7, 8] }, { nums: [7, 7, 7, 9] }, { nums: [7, 8, 8, 9] }, { nums: [7, 8, 9, 9] },
+      { nums: [8, 8, 8, 8] }, { nums: [8, 8, 8, 9] }, { nums: [8, 9, 9, 9] }, { nums: [9, 9, 9, 9] },
+    ],
+  };
+
+  useEffect(() => {
+    loadRankings();
+  }, []);
+
+  const shuffleArray = (array) => {
+    const shuffled = [...array];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  };
+
+  useEffect(() => {
+    if (gameState === 'playing' && startTime) {
+      const interval = setInterval(() => {
+        setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
+      }, 100);
+      return () => clearInterval(interval);
+    }
+  }, [gameState, startTime]);
+
+  const loadRankings = () => {
+    const saved = localStorage.getItem('make10_rankings');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      const sorted = {
+        normal: [...(parsed.normal || [])].sort((a, b) => a.time - b.time),
+        hard: [...(parsed.hard || [])].sort((a, b) => a.time - b.time),
+      };
+      setRankings(sorted);
+    }
+  };
+
+  const saveRankings = (newRankings) => {
+    localStorage.setItem('make10_rankings', JSON.stringify(newRankings));
+    setRankings(newRankings);
+  };
+
+  const startGame = (selectedLevel) => {
+    setSelectedLevelForName(selectedLevel);
+    setShowNameInput(true);
+  };
+
+  const startGameWithName = () => {
+    if (!playerName.trim()) {
+      alert('名前を入力してください');
+      return;
+    }
+    setShowNameInput(false);
+    
+    setLevel(selectedLevelForName);
+    let problems = problemSets[selectedLevelForName];
+    
+    if (problems.length > 5) {
+      problems = shuffleArray(problems).slice(0, 5);
+    }
+    
+    const shuffledProblems = shuffleArray(problems);
+    setSelectedProblems(shuffledProblems);
+    setGameState('playing');
+    setStartTime(Date.now());
+    setElapsedTime(0);
+    setSolvedProblems([]);
+    setProblemIndex(0);
+    loadNextProblem(selectedLevelForName, 0, shuffledProblems);
+  };
+
+  const loadNextProblem = (lv, idx, problems = selectedProblems, solvedList = solvedProblems) => {
+    if (idx < problems.length) {
+      setCurrentProblem({ ...problems[idx], index: idx });
+      setSelectedElements([]);
+      setUsedNums(new Set());
+      setEditingIndex(null);
+      setMessage('');
+      setProblemIndex(idx);
+    } else {
+      finishGame(solvedList);
+    }
+  };
+
+  const buildExpression = () => {
+    let expr = '';
+    selectedElements.forEach((el) => {
+      if (el === '÷') expr += '/';
+      else if (el === '×') expr += '*';
+      else if (el === '−') expr += '-';
+      else expr += el;
+    });
+    return expr;
+  };
+
+  const evaluateExpression = () => {
+    const expr = buildExpression();
+    try {
+      if (!expr) return null;
+      const result = eval(expr);
+      return result;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const addNum = (num, index) => {
+    // 編集モード：選択中の要素を置き換える
+    if (editingIndex !== null) {
+      const oldEl = selectedElements[editingIndex];
+      const oldIsNum = !isNaN(oldEl) && oldEl !== '(';
+      // 置き換え先の数字がすでに使われていたら不可
+      if (usedNums.has(index)) {
+        setMessage('その数字はすでに使っています');
+        return;
+      }
+      const newUsedNums = new Set(usedNums);
+      // 元が数字だったらその枠を解放
+      if (oldIsNum) {
+        for (let i = 0; i < currentProblem.nums.length; i++) {
+          if (currentProblem.nums[i] === parseInt(oldEl) && newUsedNums.has(i)) {
+            newUsedNums.delete(i);
+            break;
+          }
+        }
+      }
+      newUsedNums.add(index);
+      setUsedNums(newUsedNums);
+      const newElements = [...selectedElements];
+      newElements[editingIndex] = num;
+      setSelectedElements(newElements);
+      setEditingIndex(null);
+      setMessage('');
+      return;
+    }
+    // 通常モード：末尾に追加
+    if (usedNums.has(index)) return;
+    setSelectedElements([...selectedElements, num]);
+    setUsedNums(new Set([...usedNums, index]));
+    setMessage('');
+  };
+
+  const addOperator = (op) => {
+    // 編集モード：選択中の要素を演算子に置き換える
+    if (editingIndex !== null) {
+      const oldEl = selectedElements[editingIndex];
+      const oldIsNum = !isNaN(oldEl) && oldEl !== '(';
+      const newUsedNums = new Set(usedNums);
+      // 元が数字だったらその枠を解放
+      if (oldIsNum) {
+        for (let i = 0; i < currentProblem.nums.length; i++) {
+          if (currentProblem.nums[i] === parseInt(oldEl) && newUsedNums.has(i)) {
+            newUsedNums.delete(i);
+            break;
+          }
+        }
+        setUsedNums(newUsedNums);
+      }
+      const newElements = [...selectedElements];
+      newElements[editingIndex] = op;
+      setSelectedElements(newElements);
+      setEditingIndex(null);
+      setMessage('');
+      return;
+    }
+    // 通常モード：末尾に追加
+    if (selectedElements.length === 0) return;
+    const lastEl = selectedElements[selectedElements.length - 1];
+    if (['+', '−', '×', '÷'].includes(lastEl) || lastEl === '(') return;
+    setSelectedElements([...selectedElements, op]);
+    setMessage('');
+  };
+
+  const addParenthesis = (paren) => {
+    // 編集モード：選択中の要素の「前」または「後ろ」に括弧を差し込む
+    if (editingIndex !== null) {
+      const newElements = [...selectedElements];
+      if (paren === '(') {
+        // 選択要素の前に「(」を挿入
+        newElements.splice(editingIndex, 0, '(');
+      } else {
+        // 選択要素の後ろに「)」を挿入
+        newElements.splice(editingIndex + 1, 0, ')');
+      }
+      setSelectedElements(newElements);
+      setEditingIndex(null);
+      setMessage('');
+      return;
+    }
+    // 通常モード：末尾に追加
+    if (paren === '(') {
+      setSelectedElements([...selectedElements, '(']);
+    } else if (paren === ')') {
+      if (selectedElements.length === 0) return;
+      const lastEl = selectedElements[selectedElements.length - 1];
+      if (['+', '−', '×', '÷', '('].includes(lastEl)) return;
+      setSelectedElements([...selectedElements, ')']);
+    }
+    setMessage('');
+  };
+
+  // 式の要素をタップ：選択（もう一度タップで選択解除）
+  const selectElement = (index) => {
+    if (editingIndex === index) {
+      setEditingIndex(null);
+      setMessage('');
+    } else {
+      setEditingIndex(index);
+      setMessage('数字/記号=置き換え　（ ）=前後にカッコ追加');
+    }
+  };
+
+  // 選択中の要素を削除
+  const deleteSelectedElement = () => {
+    if (editingIndex === null || !currentProblem) return;
+    const deletedElement = selectedElements[editingIndex];
+
+    if (!isNaN(deletedElement) && deletedElement !== '(') {
+      const numValue = parseInt(deletedElement);
+      const numsArray = currentProblem.nums;
+      for (let i = 0; i < numsArray.length; i++) {
+        if (numsArray[i] === numValue && usedNums.has(i)) {
+          const newUsedNums = new Set(usedNums);
+          newUsedNums.delete(i);
+          setUsedNums(newUsedNums);
+          break;
+        }
+      }
+    }
+
+    setSelectedElements(selectedElements.filter((_, i) => i !== editingIndex));
+    setEditingIndex(null);
+    setMessage('');
+  };
+
+  const undoLast = () => {
+    // 要素が選択されていれば、その要素を削除
+    if (editingIndex !== null) {
+      deleteSelectedElement();
+      return;
+    }
+    if (selectedElements.length === 0) return;
+    const lastEl = selectedElements[selectedElements.length - 1];
+    
+    if (!isNaN(lastEl) && lastEl !== '(') {
+      const indexToRemove = currentProblem.nums.findIndex(
+        (num, idx) => num === parseInt(lastEl) && usedNums.has(idx)
+      );
+      if (indexToRemove !== -1) {
+        const newUsedNums = new Set(usedNums);
+        newUsedNums.delete(indexToRemove);
+        setUsedNums(newUsedNums);
+      }
+    }
+    
+    setSelectedElements(selectedElements.slice(0, -1));
+    setMessage('');
+  };
+
+  const resetExpression = () => {
+    setSelectedElements([]);
+    setUsedNums(new Set());
+    setEditingIndex(null);
+    setMessage('');
+  };
+
+  const checkAnswer = () => {
+    if (usedNums.size !== 4) {
+      setMessage('4つの数字をすべて使ってください');
+      return;
+    }
+
+    if (selectedElements.length === 0) {
+      setMessage('式を作ってください');
+      return;
+    }
+
+    const result = evaluateExpression();
+    if (result === null) {
+      setMessage('計算できない式です');
+      return;
+    }
+
+    if (Math.abs(result - 10) < 0.0001) {
+      playCorrectSound();
+      setMessage('✓ 正解！');
+      const expr = buildExpression();
+      const newSolved = [
+        ...solvedProblems,
+        { nums: currentProblem.nums, expr: expr, time: elapsedTime },
+      ];
+      setSolvedProblems(newSolved);
+
+      setTimeout(() => {
+        setSelectedElements([]);
+        setUsedNums(new Set());
+        loadNextProblem(level, problemIndex + 1, selectedProblems, newSolved);
+      }, 800);
+    } else {
+      playIncorrectSound();
+      setElapsedTime(elapsedTime + 5);
+      setMessage(`✗ 違います（結果: ${result.toFixed(2)}）+5秒`);
+      setTimeout(() => {
+        setSelectedElements([]);
+        setUsedNums(new Set());
+        setMessage('');
+      }, 1500);
+    }
+  };
+
+  const finishGame = (finalSolved = solvedProblems) => {
+    setGameState('result');
+    const newRanking = {
+      name: playerName,
+      level,
+      problems: finalSolved.length,
+      time: elapsedTime,
+      avgTime: finalSolved.length > 0 ? (elapsedTime / finalSolved.length).toFixed(1) : 0,
+      date: new Date().toLocaleString('ja-JP'),
+    };
+
+    const newRankings = { ...rankings };
+    newRankings[level] = [newRanking, ...newRankings[level]]
+      .sort((a, b) => a.time - b.time)
+      .slice(0, 10);
+    saveRankings(newRankings);
+  };
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // 効果音（Web Audio APIで合成、音声ファイル不要）
+  const audioCtxRef = useRef(null);
+
+  const getAudioContext = () => {
+    if (!audioCtxRef.current) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtxRef.current = new AC();
+    }
+    return audioCtxRef.current;
+  };
+
+  const playTone = (freq, startTime, duration, ctx, type = 'sine', gainValue = 0.2) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(gainValue, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    osc.start(startTime);
+    osc.stop(startTime + duration);
+  };
+
+  const playCorrectSound = () => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const run = () => {
+      const now = ctx.currentTime;
+      // ピンポン ピンポン（2回繰り返し）
+      playTone(880, now, 0.14, ctx, 'sine', 0.25);
+      playTone(1318.5, now + 0.11, 0.2, ctx, 'sine', 0.25);
+      playTone(880, now + 0.34, 0.14, ctx, 'sine', 0.25);
+      playTone(1318.5, now + 0.45, 0.22, ctx, 'sine', 0.25);
+    };
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(run);
+    } else {
+      run();
+    }
+  };
+
+  const playIncorrectSound = () => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const run = () => {
+      const now = ctx.currentTime;
+      // ぶぶー（低い音を2回、少し濁らせる）
+      playTone(180, now, 0.22, ctx, 'sawtooth', 0.2);
+      playTone(160, now + 0.18, 0.28, ctx, 'sawtooth', 0.2);
+    };
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(run);
+    } else {
+      run();
+    }
+  };
+
+  // リラックスBGM（コード進行を穏やかにループ再生）
+  const bgmRef = useRef({ playing: false, stopped: true, master: null, timeoutId: null });
+
+  const BGM_CHORDS = [
+    [261.63, 329.63, 392.0, 493.88],  // Cmaj7
+    [220.0, 261.63, 329.63, 392.0],   // Am7
+    [174.61, 220.0, 261.63, 329.63],  // Fmaj7
+    [196.0, 246.94, 293.66, 369.99],  // Gmaj7
+  ];
+  const BGM_CHORD_DURATION = 4.2;
+
+  const startBGM = () => {
+    const ctx = getAudioContext();
+    if (!ctx || bgmRef.current.playing) return;
+
+    const run = () => {
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 2);
+      master.connect(ctx.destination);
+
+      bgmRef.current = { playing: true, stopped: false, master, timeoutId: null };
+
+      const scheduleChord = (chordIndex, startAt) => {
+        if (bgmRef.current.stopped) return;
+        const chord = BGM_CHORDS[chordIndex % BGM_CHORDS.length];
+        const chordGain = ctx.createGain();
+        chordGain.connect(master);
+        chordGain.gain.setValueAtTime(0, startAt);
+        chordGain.gain.linearRampToValueAtTime(1, startAt + 1.2);
+        chordGain.gain.linearRampToValueAtTime(0, startAt + BGM_CHORD_DURATION);
+
+        chord.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          osc.detune.value = i % 2 === 0 ? -4 : 4;
+          osc.connect(chordGain);
+          osc.start(startAt);
+          osc.stop(startAt + BGM_CHORD_DURATION + 0.2);
+        });
+
+        const nextStart = startAt + BGM_CHORD_DURATION;
+        const waitMs = Math.max(0, (nextStart - ctx.currentTime - 0.8) * 1000);
+        bgmRef.current.timeoutId = setTimeout(() => {
+          scheduleChord(chordIndex + 1, nextStart);
+        }, waitMs);
+      };
+
+      scheduleChord(0, ctx.currentTime + 0.1);
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(run);
+    } else {
+      run();
+    }
+  };
+
+  const stopBGM = () => {
+    const b = bgmRef.current;
+    b.stopped = true;
+    b.playing = false;
+    if (b.timeoutId) {
+      clearTimeout(b.timeoutId);
+      b.timeoutId = null;
+    }
+    if (b.master) {
+      const ctx = audioCtxRef.current;
+      if (ctx) {
+        const now = ctx.currentTime;
+        const master = b.master;
+        try {
+          master.gain.cancelScheduledValues(now);
+          master.gain.setValueAtTime(master.gain.value, now);
+          master.gain.linearRampToValueAtTime(0.0001, now + 0.5);
+        } catch (e) {}
+        setTimeout(() => {
+          try { master.disconnect(); } catch (e) {}
+        }, 600);
+      }
+      b.master = null;
+    }
+  };
+
+  useEffect(() => {
+    if (gameState === 'playing' && bgmEnabled) {
+      startBGM();
+    } else {
+      stopBGM();
+    }
+    return () => stopBGM();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameState, bgmEnabled]);
+
+  // メニュー画面
+  if (gameState === 'menu') {
+    return (
+      <div style={styles.container}>
+        <div style={styles.menu}>
+          <h1 style={styles.title}>メイク10</h1>
+          <p style={styles.subtitle}>4桁の数字から四則演算で10を作ろう！</p>
+
+          {showNameInput && (
+            <div style={styles.nameInputBox}>
+              <p style={{marginTop: 0}}>名前を入力してください</p>
+              <input
+                type="text"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                placeholder="例：太郎"
+                style={styles.nameInput}
+                onKeyPress={(e) => e.key === 'Enter' && startGameWithName()}
+              />
+              <button style={styles.button} onClick={startGameWithName}>
+                ゲーム開始
+              </button>
+              <button 
+                style={{...styles.button, backgroundColor: '#999'}} 
+                onClick={() => {
+                  setShowNameInput(false);
+                  setPlayerName('');
+                }}
+              >
+                キャンセル
+              </button>
+            </div>
+          )}
+
+          {!showNameInput && (
+            <>
+              <div style={styles.levelButtons}>
+                <button style={styles.button} onClick={() => startGame('normal')}>
+                  Normal
+                </button>
+                <button style={styles.button} onClick={() => startGame('hard')}>
+                  Hard
+                </button>
+              </div>
+
+              <div style={styles.rankingsContainer}>
+                <h2 style={styles.rankingTitle}>歴代トップ3</h2>
+                {['normal', 'hard'].map((lv) => (
+                  <div key={lv} style={styles.rankingLevel}>
+                    <h3 style={styles.levelLabel}>
+                      {lv === 'normal' ? 'Normal' : 'Hard'}
+                    </h3>
+                    {rankings[lv].length > 0 ? (
+                      <ol style={styles.rankingList}>
+                        {rankings[lv].slice(0, 3).map((entry, idx) => (
+                          <li key={idx} style={styles.rankingEntry}>
+                            <span style={styles.rankingRank}>
+                              {idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'}
+                            </span>
+                            <span style={styles.rankingName}>{entry.name}</span>
+                            <span>{entry.problems}問 / {formatTime(entry.time)}</span>
+                            <span style={styles.rankingDate}>{entry.date}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p style={styles.noRanking}>記録なし</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ゲーム画面
+  if (gameState === 'playing' && currentProblem) {
+    const [a, b, c, d] = currentProblem.nums;
+    const nums = [a, b, c, d];
+    const expr = buildExpression();
+
+    return (
+      <div style={styles.container}>
+        <div style={styles.gameHeader}>
+          <div style={styles.gameInfo}>
+            <span style={styles.level}>
+              {level === 'normal' ? 'Normal' : 'Hard'}
+            </span>
+            <span style={styles.counter}>
+              {problemIndex + 1} / {selectedProblems.length}
+            </span>
+          </div>
+          <div style={styles.headerRight}>
+            <button
+              style={styles.bgmToggle}
+              onClick={() => setBgmEnabled(!bgmEnabled)}
+              title="BGMのオン/オフ"
+            >
+              {bgmEnabled ? '🔊' : '🔇'}
+            </button>
+            <div style={styles.timer}>{formatTime(elapsedTime)}</div>
+          </div>
+        </div>
+
+        <div style={styles.game}>
+          <p style={styles.instruction}>4つの数字をすべて使って10を作ってください</p>
+
+          <div style={styles.expressionDisplay}>
+            {selectedElements.length > 0 ? selectedElements.map((el, idx) => {
+              let displayChar = el;
+              if (el === '*') displayChar = '×';
+              if (el === '/') displayChar = '÷';
+              if (el === '−') displayChar = '−';
+              
+              return (
+                <span 
+                  key={idx} 
+                  style={editingIndex === idx
+                    ? {...styles.exprElement, ...styles.exprElementSelected}
+                    : styles.exprElement}
+                  onClick={() => selectElement(idx)}
+                  title="タップして修正"
+                >
+                  {displayChar}
+                </span>
+              );
+            }) : <span style={styles.exprPlaceholder}>式を作ってください</span>}
+          </div>
+
+          <div style={styles.numsGrid}>
+            {nums.map((num, idx) => (
+              <button
+                key={idx}
+                style={{
+                  ...styles.numButton,
+                  opacity: usedNums.has(idx) ? 0.5 : 1,
+                  cursor: usedNums.has(idx) ? 'not-allowed' : 'pointer',
+                }}
+                onClick={() => addNum(num, idx)}
+                disabled={usedNums.has(idx)}
+              >
+                {num}
+              </button>
+            ))}
+          </div>
+
+          <div style={styles.operatorsGrid}>
+            <div style={styles.operatorRow}>
+              {['+', '−', '×', '÷'].map((op) => (
+                <button
+                  key={op}
+                  style={styles.opButton}
+                  onClick={() => addOperator(op)}
+                >
+                  {op}
+                </button>
+              ))}
+            </div>
+            <div style={styles.operatorRow}>
+              {['(', ')'].map((paren) => (
+                <button
+                  key={paren}
+                  style={{...styles.opButton, flex: 1}}
+                  onClick={() => addParenthesis(paren)}
+                >
+                  {paren}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {message && (
+            <div
+              style={{
+                ...styles.message,
+                color: message.startsWith('✓') ? '#4CAF50' : '#FF6B6B',
+              }}
+            >
+              {message}
+            </div>
+          )}
+
+          <div style={styles.buttonGroup}>
+            <button style={styles.undoButton} onClick={undoLast}>
+              戻す
+            </button>
+            <button style={styles.resetButton} onClick={resetExpression}>
+              リセット
+            </button>
+          </div>
+
+          <div style={styles.buttonGroup}>
+            <button style={styles.submitButton} onClick={checkAnswer}>
+              採点する
+            </button>
+            <button
+              style={{ ...styles.submitButton, backgroundColor: '#999' }}
+              onClick={() => setGameState('menu')}
+            >
+              やめる
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // リザルト画面
+  if (gameState === 'result') {
+    return (
+      <div style={styles.container}>
+        <div style={styles.result}>
+          <h1 style={styles.resultTitle}>ゲーム終了！</h1>
+
+          <div style={styles.resultStats}>
+            <div style={styles.statBox}>
+              <div style={styles.statLabel}>解いた問題</div>
+              <div style={styles.statValue}>{solvedProblems.length}</div>
+            </div>
+            <div style={styles.statBox}>
+              <div style={styles.statLabel}>かかった時間</div>
+              <div style={styles.statValue}>{formatTime(elapsedTime)}</div>
+            </div>
+            {solvedProblems.length > 0 && (
+              <div style={styles.statBox}>
+                <div style={styles.statLabel}>平均時間</div>
+                <div style={styles.statValue}>
+                  {(elapsedTime / solvedProblems.length).toFixed(1)}秒
+                </div>
+              </div>
+            )}
+          </div>
+
+          {solvedProblems.length > 0 && (
+            <div style={styles.solutionsReview}>
+              <h2>解答内容</h2>
+              <div style={styles.solutionsList}>
+                {solvedProblems.map((sol, idx) => (
+                  <div key={idx} style={styles.solutionItem}>
+                    <span style={styles.solutionNums}>
+                      {sol.nums.join(', ')}
+                    </span>
+                    <span style={styles.solutionArrow}>→</span>
+                    <span style={styles.solutionExpr}>{sol.expr}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            style={{ ...styles.submitButton, marginTop: '20px', width: '100%' }}
+            onClick={() => {
+              setGameState('menu');
+              setPlayerName('');
+              setShowNameInput(false);
+            }}
+          >
+            メニューに戻る
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+const styles = {
+  container: { minHeight: '100vh', backgroundColor: '#f5f5f5', padding: '10px', fontFamily: "'Segoe UI', 'Helvetica Neue', sans-serif" },
+  menu: { maxWidth: '600px', margin: '0 auto', backgroundColor: 'white', borderRadius: '12px', padding: '30px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' },
+  nameInputBox: { backgroundColor: '#f0f7ff', padding: '20px', borderRadius: '8px', marginBottom: '20px', border: '2px solid #3498db' },
+  nameInput: { width: '100%', padding: '10px', fontSize: '16px', border: '1px solid #ddd', borderRadius: '6px', marginBottom: '10px', boxSizing: 'border-box' },
+  title: { fontSize: '48px', textAlign: 'center', color: '#2c3e50', marginBottom: '10px', fontWeight: 'bold' },
+  subtitle: { textAlign: 'center', color: '#666', marginBottom: '30px', fontSize: '14px' },
+  levelButtons: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '40px' },
+  button: { padding: '20px', fontSize: '16px', fontWeight: 'bold', border: 'none', borderRadius: '8px', backgroundColor: '#3498db', color: 'white', cursor: 'pointer', transition: 'background-color 0.3s' },
+  rankingsContainer: { borderTop: '2px solid #eee', paddingTop: '20px' },
+  rankingTitle: { fontSize: '20px', color: '#2c3e50', marginBottom: '15px' },
+  rankingLevel: { marginBottom: '20px' },
+  levelLabel: { fontSize: '14px', color: '#666', marginBottom: '8px', fontWeight: 'bold' },
+  rankingList: { listStyle: 'none', padding: 0, margin: 0 },
+  rankingEntry: { padding: '8px', backgroundColor: '#f9f9f9', borderRadius: '4px', marginBottom: '5px', display: 'flex', justifyContent: 'space-between', fontSize: '13px', gap: '10px' },
+  rankingRank: { fontSize: '16px', minWidth: '22px' },
+  rankingName: { fontWeight: 'bold', color: '#3498db', minWidth: '60px' },
+  rankingDate: { color: '#999', fontSize: '11px' },
+  noRanking: { color: '#999', fontSize: '13px' },
+  gameHeader: { maxWidth: '600px', margin: '0 auto 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'white', padding: '15px 20px', borderRadius: '8px' },
+  gameInfo: { display: 'flex', gap: '15px' },
+  level: { backgroundColor: '#3498db', color: 'white', padding: '5px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' },
+  counter: { fontSize: '14px', fontWeight: 'bold', color: '#2c3e50' },
+  timer: { fontSize: '24px', fontWeight: 'bold', color: '#e74c3c', fontFamily: 'monospace' },
+  headerRight: { display: 'flex', alignItems: 'center', gap: '12px' },
+  bgmToggle: { fontSize: '20px', background: 'none', border: 'none', cursor: 'pointer', padding: '4px', lineHeight: 1 },
+  game: { maxWidth: '600px', margin: '0 auto', backgroundColor: 'white', borderRadius: '12px', padding: '20px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' },
+  instruction: { textAlign: 'center', color: '#666', marginBottom: '12px', fontSize: '13px', margin: 0 },
+  expressionDisplay: { backgroundColor: '#f0f0f0', padding: '12px', borderRadius: '8px', marginBottom: '15px', minHeight: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '3px', fontSize: '16px', fontWeight: 'bold', color: '#2c3e50' },
+  exprElement: { padding: '4px 8px', backgroundColor: 'white', borderRadius: '4px', display: 'inline-block', marginRight: '2px', fontSize: '14px', fontWeight: '500', cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #ddd', userSelect: 'none' },
+  exprElementSelected: { backgroundColor: '#3498db', color: 'white', border: '2px solid #2c3e50', transform: 'scale(1.1)' },
+  exprPlaceholder: { color: '#999', fontSize: '13px', fontWeight: 'normal' },
+  numsGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '8px', marginBottom: '12px' },
+  numButton: { backgroundColor: '#3498db', color: 'white', padding: '16px 8px', borderRadius: '8px', textAlign: 'center', fontSize: '28px', fontWeight: 'bold', border: 'none', cursor: 'pointer', transition: 'transform 0.1s' },
+  operatorsGrid: { marginBottom: '12px' },
+  operatorRow: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '6px', marginBottom: '6px' },
+  opButton: { padding: '12px 8px', fontSize: '16px', border: '2px solid #e74c3c', backgroundColor: 'white', color: '#e74c3c', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', transition: 'background-color 0.2s' },
+  message: { textAlign: 'center', padding: '10px', borderRadius: '8px', marginBottom: '12px', fontSize: '14px', fontWeight: 'bold', backgroundColor: '#f0f0f0' },
+  buttonGroup: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' },
+  undoButton: { padding: '10px', fontSize: '13px', fontWeight: 'bold', border: 'none', borderRadius: '8px', backgroundColor: '#f39c12', color: 'white', cursor: 'pointer', transition: 'background-color 0.3s' },
+  resetButton: { padding: '10px', fontSize: '13px', fontWeight: 'bold', border: 'none', borderRadius: '8px', backgroundColor: '#e74c3c', color: 'white', cursor: 'pointer', transition: 'background-color 0.3s' },
+  submitButton: { padding: '12px', fontSize: '15px', fontWeight: 'bold', border: 'none', borderRadius: '8px', backgroundColor: '#2ecc71', color: 'white', cursor: 'pointer', transition: 'background-color 0.3s' },
+  result: { maxWidth: '600px', margin: '0 auto', backgroundColor: 'white', borderRadius: '12px', padding: '30px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)' },
+  resultTitle: { fontSize: '36px', textAlign: 'center', color: '#2c3e50', marginBottom: '30px' },
+  resultStats: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '15px', marginBottom: '30px' },
+  statBox: { backgroundColor: '#f9f9f9', padding: '20px', borderRadius: '8px', textAlign: 'center' },
+  statLabel: { fontSize: '12px', color: '#999', marginBottom: '8px' },
+  statValue: { fontSize: '24px', fontWeight: 'bold', color: '#2c3e50' },
+  solutionsReview: { borderTop: '2px solid #eee', paddingTop: '20px', marginBottom: '20px' },
+  solutionsList: { maxHeight: '300px', overflowY: 'auto' },
+  solutionItem: { padding: '10px', backgroundColor: '#f9f9f9', borderRadius: '6px', marginBottom: '8px', fontSize: '13px', display: 'flex', gap: '10px', alignItems: 'center' },
+  solutionNums: { fontWeight: 'bold', color: '#3498db', minWidth: '60px' },
+  solutionArrow: { color: '#999' },
+  solutionExpr: { fontFamily: 'monospace', color: '#2c3e50', flex: 1 },
+};
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<Make10Game />);
+  </script>
+</body>
+</html>
